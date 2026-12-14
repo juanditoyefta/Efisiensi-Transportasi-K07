@@ -14,7 +14,7 @@ Diperbarui: 14 Desember 2026. Kerjakan satu tahap per waktu sesuai `01`–`12`.
 | 06 | Implementasi M1 | **PASS** | `src/m1.h`, `src/m1.cpp`, `tests/test_stage06.cpp`, `docs/m1_method.md`; 53/53 PASS + ASan bersih; regresi 04 75/75 dan 05 36/36. |
 | 07 | Implementasi M2 | **PASS** | `src/m2.h`, `src/m2.cpp`, `tests/test_stage07.cpp`, `docs/m2_method.md`; 54/54 PASS + ASan bersih; regresi 04 75/75, 05 36/36, 06 53/53. |
 | 08 | Integrasi menu dan ranking | **PASS** | `src/scoring.*`, `src/main.cpp`, `tests/test_stage08.cpp`; 31/31 PASS + ASan bersih; regresi 04 75/75, 05 36/36, 06 53/53, 07 54/54; menu end-to-end 30 record. |
-| 09 | Stack dan file handling | BELUM SELESAI | — |
+| 09 | Stack dan file handling | **PASS** | `src/action_history.*`, `src/csv_loader.*`, `src/main.cpp`, `tests/test_stage09.cpp`, `docs/stage09_stack_filehandling.md`; 63/63 PASS + ASan/UBSan bersih; regresi 04–08 PASS; round-trip 30 record. |
 | 10 | Pengujian | BELUM SELESAI | — |
 | 11 | Validasi dan sensitivitas | BELUM SELESAI | — |
 | 12 | Dokumentasi, demo, audit | BELUM SELESAI | — |
@@ -283,10 +283,53 @@ $ g++ ... tests/test_stage07.cpp ... -> Ringkasan: 54/54 PASS, 0 FAIL
 - Binary `app`/test dijalankan dari `/tmp/opencode`; tidak ada artefak build di repository.
   Tidak ada `git push`; tahap 09 belum dikerjakan.
 
+## Tahap 09 — Stack dan file handling (selesai)
+
+- File dibuat: `src/action_history.h`, `src/action_history.cpp`, `tests/test_stage09.cpp`,
+  `docs/stage09_stack_filehandling.md`.
+- File diubah: `src/csv_loader.h`, `src/csv_loader.cpp`, `src/main.cpp`.
+- `ActionStack` manual (node + `top`, kapasitas 100, `push`/`pop`/`peek`/`isEmpty`/`isFull`/`clear`)
+  mencatat snapshot sebelum aksi tambah/ubah/hapus/muat. Menu 9 menampilkan riwayat LIFO; menu 12
+  melakukan undo dari aksi terbaru. Tidak memakai `std::stack`.
+- Save CSV memakai header 10 kolom, escaping koma/kutip/CR/LF, dan file sementara lalu rename.
+  Simpan ditolak bila list kosong atau ada record non-VALID sehingga file lama tidak rusak.
+- Load CSV transaksional: header divalidasi, semua baris diparse ke struktur sementara, kutip rusak/
+  kolom kurang/domain invalid/ID duplikat dilaporkan dengan nomor baris, dataset lama baru diganti
+  jika seluruh baris valid. Round-trip 30 record identik, termasuk nama ber-koma dan ber-kutip.
+- Perbedaan Stack aplikasi vs Call Stack runtime dijelaskan di
+  `docs/stage09_stack_filehandling.md` Bagian 4: stack aplikasi adalah struktur heap eksplisit untuk
+  riwayat/undo; Call Stack runtime adalah frame pemanggilan fungsi yang dikelola compiler/runtime.
+
+**Perintah dan hasil aktual:**
+
+```
+$ g++ -std=c++17 -Wall -Wextra -pedantic src/candidate.cpp src/linked_list.cpp src/csv_loader.cpp src/action_history.cpp src/m1.cpp src/m2.cpp src/ranking.cpp src/search.cpp src/scoring.cpp src/main.cpp -o /tmp/opencode/k07_app_stage09
+$ g++ -std=c++17 -Wall -Wextra -pedantic src/candidate.cpp src/linked_list.cpp src/csv_loader.cpp src/action_history.cpp tests/test_stage09.cpp -o /tmp/opencode/k07_stage09_tests
+$ /tmp/opencode/k07_stage09_tests
+Ringkasan: 63/63 PASS, 0 FAIL
+$ echo $?
+0
+$ ... -fsanitize=address,undefined tests/test_stage09.cpp ... && ASAN_OPTIONS=detect_leaks=1 /tmp/opencode/k07_stage09_asan
+Ringkasan: 63/63 PASS, 0 FAIL
+ASAN_EXIT: 0
+$ ... tests/test_stage04.cpp ... -> Ringkasan: 75/75 PASS, 0 FAIL
+$ ... tests/test_stage05.cpp ... -> Ringkasan: 36/36 PASS, 0 FAIL
+$ ... tests/test_stage06.cpp ... -> Ringkasan: 53/53 PASS, 0 FAIL
+$ ... tests/test_stage07.cpp ... -> Ringkasan: 54/54 PASS, 0 FAIL
+$ ... tests/test_stage08.cpp ... -> Ringkasan: 31/31 PASS, 0 FAIL
+```
+
+- Smoke test `app`: awal 30 record; tambah `R900` menjadi 31; riwayat `1/100` berisi `TAMBAH`;
+  undo kembali 30; hapus `R900` setelah undo tidak ditemukan; simpan 30 record ke
+  `/tmp/opencode/k07_stage09_app_saved.csv`; muat kembali 30; undo `MUAT` memulihkan 30 node;
+  exit `0`. File simpan = 31 baris (header + 30 record). Build app dengan ASan/UBSan juga exit `0`.
+- Binary/test berada di `/tmp/opencode`; tidak ada artefak build di repository.
+  Tidak ada `git push`; tahap 10 belum dikerjakan.
+
 ## Kendala & keputusan
 - Riwayat: 13 Desember 2026 — sempat FULL STOP karena Big Pickle "Free limit reached"; tidak subscribe dan tidak ganti model. Pada 14 Desember 2026 tahap 01 dikerjakan dengan Big Pickle.
 - `PUBLISH_BLOCKED`: belum ada persetujuan eksplisit untuk push/publikasi, dan belum ada permintaan push.
-- Tahap 08 selesai dan teruji; tahap 09 menunggu instruksi terpisah.
+- Tahap 09 selesai dan teruji; tahap 10 menunggu instruksi terpisah.
 
 ## Larangan yang dipatuhi
 - Hanya Big Pickle/OpenCode; tanpa fallback; hanya layanan gratis.

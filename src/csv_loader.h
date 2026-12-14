@@ -22,7 +22,15 @@ struct LoadReport {
     std::string message;
 };
 
+struct SaveReport {
+    bool success = false;
+    int savedCount = 0;
+    std::string message;
+};
+
 LoadReport loadCsvIntoList(const std::string& path, LinkedList& target);
+
+SaveReport saveListToCsv(const std::string& path, const LinkedList& list);
 
 }
 

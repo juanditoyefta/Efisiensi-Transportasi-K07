@@ -1,3 +1,4 @@
+#include "action_history.h"
 #include "candidate.h"
 #include "csv_loader.h"
 #include "linked_list.h"
@@ -64,7 +65,7 @@ void printExcluded(const k07::LinkedList& list) {
 }
 
 void printMenu() {
-    std::cout << "\nMenu (tahap 08)\n"
+    std::cout << "\nMenu (tahap 09)\n"
               << "1. Tampilkan data\n"
               << "2. Tambah rute (akhir list)\n"
               << "3. Ubah rute berdasarkan ID\n"
@@ -73,10 +74,20 @@ void printMenu() {
               << "6. Ranking (hitung ulang skor + Selection Sort manual)\n"
               << "7. Cari rute ID/nama (Linear Search manual)\n"
               << "8. Muat ulang dataset CSV\n"
-              << "9. Riwayat aksi (tahap 09)\n"
-              << "10. Simpan ke file (tahap 09)\n"
+              << "9. Riwayat aksi (stack LIFO manual)\n"
+              << "10. Simpan ke file CSV\n"
               << "11. Jumlah node & peta pointer\n"
+              << "12. Undo aksi terakhir\n"
               << "0. Keluar\n";
+}
+
+void recordAction(k07::ActionStack& history, k07::ActionKind kind,
+                  const std::string& detail,
+                  const std::vector<k07::Candidate>& before) {
+    if (!history.push(kind, detail, before)) {
+        std::cout << "Peringatan: riwayat penuh; aksi berhasil tetapi tidak "
+                     "dapat di-undo.\n";
+    }
 }
 
 }
@@ -86,6 +97,7 @@ int main(int argc, char* argv[]) {
         (argc > 1) ? argv[1] : "data/dataset_synthetic.csv";
 
     k07::LinkedList list;
+    k07::ActionStack history;
     k07::LoadReport startup = k07::loadCsvIntoList(datasetPath, list);
     printLoadReport(startup);
     if (!startup.success) {
@@ -119,11 +131,15 @@ int main(int argc, char* argv[]) {
                               << candidate.alasanStatus << '\n';
                     break;
                 }
+                const std::vector<k07::Candidate> before =
+                    k07::snapshotCandidates(list);
                 if (list.append(candidate) == nullptr) {
                     std::cout << "Ditolak: id_rute duplikat "
                               << candidate.idRute << '\n';
                     break;
                 }
+                recordAction(history, k07::ActionKind::Add, candidate.idRute,
+                             before);
                 std::cout << "Rute ditambahkan. Jumlah node: " << list.count()
                           << '\n';
                 break;
@@ -149,9 +165,13 @@ int main(int argc, char* argv[]) {
                               << candidate.alasanStatus << '\n';
                     break;
                 }
+                const std::vector<k07::Candidate> before =
+                    k07::snapshotCandidates(list);
                 const k07::UpdateResult result =
                     list.updateById(id, candidate);
                 if (result == k07::UpdateResult::Updated) {
+                    recordAction(history, k07::ActionKind::Update,
+                                 id + " -> " + candidate.idRute, before);
                     std::cout << "Rute diperbarui.\n";
                 } else if (result == k07::UpdateResult::DuplicateId) {
                     std::cout << "Ditolak: id_rute baru duplikat.\n";
@@ -167,7 +187,10 @@ int main(int argc, char* argv[]) {
                     running = false;
                     break;
                 }
+                const std::vector<k07::Candidate> before =
+                    k07::snapshotCandidates(list);
                 if (list.removeById(id)) {
+                    recordAction(history, k07::ActionKind::Delete, id, before);
                     std::cout << "Rute dihapus. Jumlah node: " << list.count()
                               << '\n';
                 } else {
@@ -224,23 +247,48 @@ int main(int argc, char* argv[]) {
                 if (path.empty()) {
                     path = datasetPath;
                 }
+                const std::vector<k07::Candidate> before =
+                    k07::snapshotCandidates(list);
                 const k07::LoadReport report =
                     k07::loadCsvIntoList(path, list);
                 printLoadReport(report);
+                if (report.success) {
+                    recordAction(history, k07::ActionKind::Load,
+                                 path + " (" + std::to_string(report.loadedCount) +
+                                     " record)",
+                                 before);
+                }
                 break;
             }
             case 9:
-                std::cout << "Riwayat aksi (stack LIFO manual) akan "
-                             "diimplementasikan pada tahap 09.\n";
+                k07::printActionHistory(std::cout, history);
                 break;
-            case 10:
-                std::cout << "Simpan ke file akan diimplementasikan pada tahap "
-                             "09 (file handling).\n";
+            case 10: {
+                std::string path;
+                if (!readLine("Path CSV tujuan (kosong = " + datasetPath + "): ",
+                              path)) {
+                    std::cout << "\nEOF terdeteksi, keluar.\n";
+                    running = false;
+                    break;
+                }
+                if (path.empty()) {
+                    path = datasetPath;
+                }
+                const k07::SaveReport report =
+                    k07::saveListToCsv(path, list);
+                std::cout << report.message << '\n';
                 break;
+            }
             case 11:
                 std::cout << "Jumlah node: " << list.count() << '\n';
                 list.printPointers(std::cout);
                 break;
+            case 12: {
+                std::string message;
+                k07::undoLastAction(history, list, message);
+                std::cout << message << '\n';
+                break;
+            }
             case 0:
                 running = false;
                 break;
