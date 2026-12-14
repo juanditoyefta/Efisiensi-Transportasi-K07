@@ -1,9 +1,28 @@
 #include "linked_list.h"
 
+#include <cctype>
+#include <cstddef>
 #include <ostream>
+#include <string>
 #include <utility>
 
 namespace k07 {
+namespace {
+
+bool idsEqual(const std::string& left, const std::string& right) {
+    if (left.size() != right.size()) {
+        return false;
+    }
+    for (std::size_t i = 0; i < left.size(); ++i) {
+        if (std::tolower(static_cast<unsigned char>(left[i])) !=
+            std::tolower(static_cast<unsigned char>(right[i]))) {
+            return false;
+        }
+    }
+    return true;
+}
+
+}
 
 LinkedList::~LinkedList() {
     clear();
@@ -62,7 +81,7 @@ Node* LinkedList::prepend(const Candidate& value) {
 Node* LinkedList::findById(const std::string& id) const {
     Node* current = head_;
     while (current != nullptr) {
-        if (current->data.idRute == id) {
+        if (idsEqual(current->data.idRute, id)) {
             return current;
         }
         current = current->next;
@@ -76,7 +95,7 @@ UpdateResult LinkedList::updateById(const std::string& id,
     if (target == nullptr) {
         return UpdateResult::NotFound;
     }
-    if (value.idRute != id && findById(value.idRute) != nullptr) {
+    if (!idsEqual(value.idRute, id) && findById(value.idRute) != nullptr) {
         return UpdateResult::DuplicateId;
     }
     target->data = value;
@@ -86,7 +105,7 @@ UpdateResult LinkedList::updateById(const std::string& id,
 bool LinkedList::removeById(const std::string& id) {
     Node* previous = nullptr;
     Node* current = head_;
-    while (current != nullptr && current->data.idRute != id) {
+    while (current != nullptr && !idsEqual(current->data.idRute, id)) {
         previous = current;
         current = current->next;
     }

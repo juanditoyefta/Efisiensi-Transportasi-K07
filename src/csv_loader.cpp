@@ -1,12 +1,15 @@
 #include "csv_loader.h"
 
 #include <cctype>
+#include <charconv>
 #include <filesystem>
 #include <fstream>
 #include <iomanip>
+#include <limits>
 #include <locale>
 #include <sstream>
 #include <string>
+#include <system_error>
 #include <vector>
 
 namespace k07 {
@@ -130,9 +133,16 @@ bool validateHeader(std::vector<std::string>& fields, std::string& error) {
 }
 
 std::string formatDecimal(double value) {
+    char buffer[64];
+    const std::to_chars_result result =
+        std::to_chars(buffer, buffer + sizeof(buffer), value);
+    if (result.ec == std::errc()) {
+        return std::string(buffer, result.ptr);
+    }
     std::ostringstream out;
     out.imbue(std::locale::classic());
-    out << std::fixed << std::setprecision(1) << value;
+    out << std::setprecision(std::numeric_limits<double>::max_digits10)
+        << value;
     return out.str();
 }
 
@@ -253,7 +263,7 @@ LoadReport loadCsvIntoList(const std::string& path, LinkedList& target) {
 
         bool duplicate = false;
         for (const Candidate& existing : pending) {
-            if (existing.idRute == candidate.idRute) {
+            if (lowerCopy(existing.idRute) == lowerCopy(candidate.idRute)) {
                 duplicate = true;
                 break;
             }

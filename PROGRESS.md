@@ -15,7 +15,7 @@ Diperbarui: 14 Desember 2026. Kerjakan satu tahap per waktu sesuai `01`–`12`.
 | 07 | Implementasi M2 | **PASS** | `src/m2.h`, `src/m2.cpp`, `tests/test_stage07.cpp`, `docs/m2_method.md`; 54/54 PASS + ASan bersih; regresi 04 75/75, 05 36/36, 06 53/53. |
 | 08 | Integrasi menu dan ranking | **PASS** | `src/scoring.*`, `src/main.cpp`, `tests/test_stage08.cpp`; 31/31 PASS + ASan bersih; regresi 04 75/75, 05 36/36, 06 53/53, 07 54/54; menu end-to-end 30 record. |
 | 09 | Stack dan file handling | **PASS** | `src/action_history.*`, `src/csv_loader.*`, `src/main.cpp`, `tests/test_stage09.cpp`, `docs/stage09_stack_filehandling.md`; 63/63 PASS + ASan/UBSan bersih; regresi 04–08 PASS; round-trip 30 record. |
-| 10 | Pengujian | BELUM SELESAI | — |
+| 10 | Pengujian | **PASS** | `tests/test_stage10.cpp`, `docs/stage10_test_plan.md`; 158/158 PASS + ASan/UBSan bersih; regresi 04–09 PASS; defect D1 dan D2 diperbaiki. |
 | 11 | Validasi dan sensitivitas | BELUM SELESAI | — |
 | 12 | Dokumentasi, demo, audit | BELUM SELESAI | — |
 
@@ -326,10 +326,69 @@ $ ... tests/test_stage08.cpp ... -> Ringkasan: 31/31 PASS, 0 FAIL
 - Binary/test berada di `/tmp/opencode`; tidak ada artefak build di repository.
   Tidak ada `git push`; tahap 10 belum dikerjakan.
 
+## Tahap 10 — Pengujian (selesai)
+
+- File dibuat: `tests/test_stage10.cpp`, `docs/stage10_test_plan.md`.
+- File diubah: `src/csv_loader.cpp` (defect D1), `src/linked_list.cpp` (defect D2);
+  `PROGRESS.md`.
+- Test plan berisi 158 check ber-ID pada 10 kelompok: DS (dataset), VL (validasi),
+  LL (linked list/pointer/CRUD), M1, M2, SC (skor akhir S), RK (sorting/ranking),
+  SR (searching), ST (stack/undo), FL (simpan/muat). Harness memakai fungsi produksi
+  yang sudah ada; exit `0` bila semua PASS.
+
+**Perintah dan hasil aktual:**
+
+```
+$ g++ -std=c++17 -Wall -Wextra -pedantic src/candidate.cpp src/linked_list.cpp src/csv_loader.cpp src/action_history.cpp src/m1.cpp src/m2.cpp src/ranking.cpp src/search.cpp src/scoring.cpp tests/test_stage10.cpp -o /tmp/opencode/k07s10/stage10_tests
+$ /tmp/opencode/k07s10/stage10_tests data/dataset_synthetic.csv
+Ringkasan: 158/158 PASS, 0 FAIL
+$ echo $?
+0
+$ ... -fsanitize=address,undefined tests/test_stage10.cpp ... && ASAN_OPTIONS=detect_leaks=1 UBSAN_OPTIONS=halt_on_error=1 /tmp/opencode/k07s10/stage10_asan data/dataset_synthetic.csv
+Ringkasan: 158/158 PASS, 0 FAIL
+ASAN_EXIT: 0
+$ ... tests/test_stage04.cpp ... -> Ringkasan: 75/75 PASS, 0 FAIL
+$ ... tests/test_stage05.cpp ... -> Ringkasan: 36/36 PASS, 0 FAIL
+$ ... tests/test_stage06.cpp ... -> Ringkasan: 53/53 PASS, 0 FAIL
+$ ... tests/test_stage07.cpp ... -> Ringkasan: 54/54 PASS, 0 FAIL
+$ ... tests/test_stage08.cpp ... -> Ringkasan: 31/31 PASS, 0 FAIL
+$ ... tests/test_stage09.cpp ... -> Ringkasan: 63/63 PASS, 0 FAIL
+```
+
+- Contoh manual terverifikasi: R001 `M1=61.3848234555`, `M2=54.5704707170`,
+  `S=57.9776470862` (tampil 57.98); peringkat 1 `R011` dengan `S≈82.36`; tie `R005`
+  sebelum `R023`.
+- Dataset terverifikasi: 30 record, 30 ID unik, semua VALID, `SYNTHETIC`/`seed 42`,
+  jarak 4.9–78.6, waktu 20.5–113.2, kapasitas 15–87, penumpang 10–68, frekuensi 1–21,
+  kemacetan 2/6/10/8/4, 10 over-capacity tetap VALID.
+- App end-to-end: muat 30, hitung skor, ranking (R011 82.36), cari `cendana`=1,
+  `zzz`=0, `abc`/`999` ditolak informatif, exit 0; tambah `R900`→31, riwayat TAMBAH,
+  undo→30, simpan 30 (31 baris file), muat 30, exit 0.
+- ID beda kapitalisasi lewat menu: tambah `R900`→31; tambah `r900` ditolak
+  (`id_rute duplikat r900`, tetap 31); cari `r900` menemukan 1; hapus via `r900`→30;
+  exit 0.
+
+**Defect ditemukan:**
+
+- **D1 (DIPERBAIKI):** `saveListToCsv` menulis `jarak_km`/`waktu_tempuh_menit` dengan
+  1 desimal sehingga nilai `double` seperti `12.345` hilang presisi saat round-trip.
+  `formatDecimal` di `src/csv_loader.cpp` diganti memakai `std::to_chars` (round-trip
+  terpendek) + fallback `max_digits10`. Bukti: FL-05 kini memulihkan `12.345`/`6.789`
+  persis; FL-04 dan regresi 04–09 tetap PASS. Tanpa perubahan rumus/bobot.
+- **D2 (DIPERBAIKI):** ID kini dianggap sama tanpa membedakan huruf besar/kecil pada
+  tambah, ubah, hapus, cari, dan muat CSV. `src/linked_list.cpp` memakai helper `idsEqual`
+  pada `findById`/`updateById`/`removeById` (append/prepend ikut), dan `src/csv_loader.cpp`
+  memakai `lowerCopy` untuk deteksi duplikat. Bukti: LL-23..LL-28 dan FL-15 PASS;
+  `r002` ditolak jika `R002` ada; `r900` dapat dicari/dihapus saat `R900` ada; regresi
+  04–09 tetap PASS. Tanpa perubahan rumus/bobot.
+
+- Binary/test berada di `/tmp/opencode/k07s10`; tidak ada artefak build di repository.
+  Tidak ada `git push`; tahap 11 belum dikerjakan.
+
 ## Kendala & keputusan
 - Riwayat: 13 Desember 2026 — sempat FULL STOP karena Big Pickle "Free limit reached"; tidak subscribe dan tidak ganti model. Pada 14 Desember 2026 tahap 01 dikerjakan dengan Big Pickle.
 - `PUBLISH_BLOCKED`: belum ada persetujuan eksplisit untuk push/publikasi, dan belum ada permintaan push.
-- Tahap 09 selesai dan teruji; tahap 10 menunggu instruksi terpisah.
+- Tahap 10 selesai dan teruji; tahap 11 menunggu instruksi terpisah (belum dikerjakan).
 
 ## Larangan yang dipatuhi
 - Hanya Big Pickle/OpenCode; tanpa fallback; hanya layanan gratis.
