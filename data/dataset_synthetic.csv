@@ -1,0 +1,31 @@
+id_rute,nama_rute,jarak_km,waktu_tempuh_menit,tingkat_kemacetan,kapasitas_penumpang,penumpang_aktual,frekuensi_per_hari,data_origin,seed
+R001,Koridor Cendana,10.4,46.0,4,58,64,13,SYNTHETIC,42
+R002,Koridor Beringin,5.5,22.1,3,44,16,6,SYNTHETIC,42
+R003,Koridor Melati,16.7,64.7,3,28,21,12,SYNTHETIC,42
+R004,Koridor Kenanga,58.6,77.4,0,78,46,1,SYNTHETIC,42
+R005,Koridor Anggrek,24.6,73.1,2,74,50,11,SYNTHETIC,42
+R006,Koridor Bakung,7.1,29.9,3,27,29,14,SYNTHETIC,42
+R007,Koridor Flamboyan,11.5,48.6,4,40,41,18,SYNTHETIC,42
+R008,Koridor Akasia,9.0,38.8,4,30,19,8,SYNTHETIC,42
+R009,Koridor Mahoni,10.2,34.5,2,15,11,11,SYNTHETIC,42
+R010,Koridor Randu,78.6,113.2,2,87,61,2,SYNTHETIC,42
+R011,Koridor Sawo,14.9,41.5,1,84,63,10,SYNTHETIC,42
+R012,Koridor Nangka,4.9,23.7,3,30,38,16,SYNTHETIC,42
+R013,Koridor Rambutan,6.4,38.5,4,53,58,13,SYNTHETIC,42
+R014,Koridor Durian,5.0,20.5,2,45,26,10,SYNTHETIC,42
+R015,Koridor Mangga,19.1,71.5,2,26,18,12,SYNTHETIC,42
+R016,Koridor Jambu,37.9,45.3,1,82,58,2,SYNTHETIC,42
+R017,Koridor Kedondong,18.4,62.5,2,81,60,11,SYNTHETIC,42
+R018,Koridor Salak,8.4,43.5,2,33,35,17,SYNTHETIC,42
+R019,Koridor Sirsak,5.6,22.5,3,57,68,20,SYNTHETIC,42
+R020,Koridor Markisa,7.2,27.2,3,34,13,10,SYNTHETIC,42
+R021,Koridor Kelapa,16.3,39.3,1,17,10,17,SYNTHETIC,42
+R022,Koridor Pinang,71.2,81.3,0,76,57,1,SYNTHETIC,42
+R023,Koridor Aren,24.6,73.1,2,74,50,11,SYNTHETIC,42
+R024,Koridor Rotan,9.0,43.6,2,33,38,20,SYNTHETIC,42
+R025,Koridor Bambu,6.2,22.4,3,46,53,18,SYNTHETIC,42
+R026,Koridor Pandan,8.3,31.6,2,35,17,10,SYNTHETIC,42
+R027,Koridor Serai,9.8,33.5,1,28,19,10,SYNTHETIC,42
+R028,Koridor Kayu Manis,47.5,57.4,1,64,43,3,SYNTHETIC,42
+R029,Koridor Pala,18.3,44.7,1,66,43,13,SYNTHETIC,42
+R030,Koridor Cengkeh,5.6,22.0,3,35,38,21,SYNTHETIC,42

@@ -1,0 +1,294 @@
+# PROGRESS — K07 Efisiensi Transportasi Publik
+
+Diperbarui: 14 Desember 2026. Kerjakan satu tahap per waktu sesuai `01`–`12`.
+
+## Status 12 tahap
+
+| Tahap | Judul | Status | Bukti/catatan |
+|---|---|---|---|
+| 01 | Analisis kebutuhan dan spesifikasi | **PASS** | `PROJECT_SPEC.md`, `AGENTS.md`, `PROGRESS.md` dibuat; tanpa coding fitur. |
+| 02 | Desain IPO dan flowchart | **PASS** | `docs/design.md` dibuat; 6 flowchart Mermaid; tanpa source code. |
+| 03 | Generator 30 data (C++17) | **PASS** | `tools/generate_data.cpp`, `data/dataset_synthetic.csv`, `docs/data_dictionary.md`; build bersih dan 30 record tervalidasi. |
+| 04 | Pointer, linked list, CRUD | **PASS** | `src/candidate.*`, `src/linked_list.*`, `src/csv_loader.*`, `src/main.cpp`, `tests/test_stage04.cpp`, `docs/stage04_pointer_linked_list.md`, `docs/stage04_test_log.md`; 75/75 PASS + ASan bersih. |
+| 05 | Sort, search, call stack | **PASS** | `src/ranking.*`, `src/search.*`, `tests/test_stage05.cpp`, `docs/algorithm_notes.md`, `docs/stage05_test_log.md`; 36/36 PASS + ASan bersih + backtrace gdb. |
+| 06 | Implementasi M1 | **PASS** | `src/m1.h`, `src/m1.cpp`, `tests/test_stage06.cpp`, `docs/m1_method.md`; 53/53 PASS + ASan bersih; regresi 04 75/75 dan 05 36/36. |
+| 07 | Implementasi M2 | **PASS** | `src/m2.h`, `src/m2.cpp`, `tests/test_stage07.cpp`, `docs/m2_method.md`; 54/54 PASS + ASan bersih; regresi 04 75/75, 05 36/36, 06 53/53. |
+| 08 | Integrasi menu dan ranking | **PASS** | `src/scoring.*`, `src/main.cpp`, `tests/test_stage08.cpp`; 31/31 PASS + ASan bersih; regresi 04 75/75, 05 36/36, 06 53/53, 07 54/54; menu end-to-end 30 record. |
+| 09 | Stack dan file handling | BELUM SELESAI | — |
+| 10 | Pengujian | BELUM SELESAI | — |
+| 11 | Validasi dan sensitivitas | BELUM SELESAI | — |
+| 12 | Dokumentasi, demo, audit | BELUM SELESAI | — |
+
+## Tahap 01 — Analisis kebutuhan dan spesifikasi (selesai)
+
+- Dokumen sumber pembagian kelompok dan workbook data dictionary **tidak tersedia** di repository.
+  Spesifikasi K07 dari prompt dipakai apa adanya; tidak ada isi workbook yang dikarang.
+  Field/rentang/domain validasi dan himpunan normalisasi ditandai **ASUMSI SEMENTARA** di `PROJECT_SPEC.md`
+  dan harus dikonfirmasi sebelum simulasi.
+- Bobot/formula tidak diubah: M1 (35/40/25), M2 (50/30/20), `S = 0.50·M1 + 0.50·M2`.
+- Status record `VALID` / `DATA_INCOMPLETE` / `INVALID` didefinisikan; hanya `VALID` dihitung dan diranking.
+- Belum ada source code / fitur yang diimplementasikan pada tahap ini.
+- Tidak ada perintah build/run (belum ada source). Tidak ada `git push`.
+- **Revisi asumsi (14 Desember 2026):** `penumpang_aktual > kapasitas_penumpang` (okupansi > 100%)
+  **tetap `VALID`**, karena rumus `max(0, 100 - abs(okupansi - 70) * 100 / 70)` sudah menanganinya
+  (skor turun, tidak negatif). Sebelumnya draft menandainya `INVALID`; koreksi diterapkan di
+  `PROJECT_SPEC.md` Bagian 10. `docs/design.md` belum ada sehingga tidak ada file itu yang diubah.
+  Bobot/formula tidak berubah; tanpa source code; tanpa `git push`.
+
+## Tahap 02 — Desain IPO dan flowchart (selesai)
+
+- `docs/design.md` dibuat: IPO keseluruhan dan per modul M1/M2, pseudocode desain, struktur data
+  `Candidate` dan `Node`, penjelasan pointer/linked list, menu, validasi, error handling, aturan ranking,
+  serta analisis kompleksitas (Selection Sort O(n²), Linear Search O(n), traversal list O(n),
+  push/pop/peek stack O(1)).
+- Enam flowchart Mermaid: alur utama, input/validasi, hitung skor, sorting/ranking, searching, penyimpanan.
+- Konsisten dengan revisi `PROJECT_SPEC.md`: `penumpang_aktual > kapasitas` tetap VALID.
+- Bobot/formula tidak diubah. Tidak ada source code aplikasi, build/test, atau `git push`.
+- **Revisi desain (14 Desember 2026):** (1) `muat_file` memakai struktur sementara dan hanya mengganti
+  dataset jika semua baris berhasil diparse dan VALID; jika tidak, data lama tetap dan nomor baris
+  bermasalah dilaporkan; flowchart 8.6 disesuaikan. (2) Menu ranking selalu memanggil `hitung_semua_skor`
+  lebih dulu. (3) Flowchart 8.2 dibedakan: tidak dapat diparse = `DATA_INCOMPLETE`, di luar domain = `INVALID`.
+  (4) Pseudocode alur utama ditambah cabang tambah, ubah, dan hapus. Tanpa source code; tanpa `git push`.
+
+## Tahap 03 — Generator 30 data sintetis C++17 (selesai)
+
+- File dibuat: `tools/generate_data.cpp` (C++17, `<random>`, `<vector>`, `<fstream>`, `<iomanip>`,
+  `<string>`), `data/dataset_synthetic.csv`, `docs/data_dictionary.md`.
+- Fitur generator: tepat 30 record, ID unik `R001`–`R030`, seed default `42`, 6 arketipe skenario,
+  hubungan jarak–kecepatan–kemacetan–waktu, kapasitas/okupansi per jenis layanan, frekuensi turun
+  pada jarak panjang. `penumpang_aktual` bervariasi dan **10 record di atas kapasitas** (tetap VALID).
+- Fixture edge case: kemacetan level 0 dan 4 dijamin ada; pasangan `R005`/`R023` identik untuk tie-break.
+
+**Perintah dan hasil aktual:**
+
+```
+$ g++ -std=c++17 -Wall -Wextra -pedantic tools/generate_data.cpp -o generate_data
+$ ./generate_data
+Dataset dibuat: data/dataset_synthetic.csv
+Jumlah record: 30
+Seed: 42
+Data origin: SYNTHETIC
+Over capacity: 10
+Congestion level 0-4: 2 6 10 8 4
+Jarak km min/max: 4.9 / 78.6
+Waktu menit min/max: 20.5 / 113.2
+```
+
+**Validasi CSV (aktual):**
+- `wc -l` = 31 baris (1 header + 30 data) → tepat 30 record.
+- ID duplikat: tidak ada (`cut | sort | uniq -d` kosong).
+- `domain_out_of_range=0`, `unique_ids=30`, `origin=SYNTHETIC count=30`, `seed=42 count=30`.
+- `over_capacity=10`, okupansi 65–75% = 13 record, kemacetan 0/1/2/3/4 = 2/6/10/8/4.
+- `R005` dan `R023` memiliki metrik identik (24.6, 73.1, 2, 74, 50, 11).
+- Binary `generate_data` dihapus setelah uji agar tidak menjadi artefak build di repository.
+- Tidak ada `git push`; tahap 04 belum dikerjakan.
+
+## Tahap 04 — Pointer, linked list manual, dan CRUD (selesai)
+
+- File dibuat: `src/candidate.h`, `src/candidate.cpp`, `src/linked_list.h`, `src/linked_list.cpp`,
+  `src/csv_loader.h`, `src/csv_loader.cpp`, `src/main.cpp`, `tests/test_stage04.cpp`,
+  `docs/stage04_pointer_linked_list.md`, `docs/stage04_test_log.md`.
+- `Candidate` memuat field sesuai spesifikasi K07 + metadata `data_origin`/`seed`, penanda `has*`,
+  status `VALID`/`DATA_INCOMPLETE`/`INVALID`, dan alasan status. `penumpang_aktual > kapasitas`
+  tetap `VALID` sesuai revisi `PROJECT_SPEC.md`.
+- `LinkedList` manual dengan `head`, `tail`, `next`, `count`: append, prepend, findById, updateById,
+  removeById, removeHead, removeTail, clear, print, printPointers. Copy dihapus; move memindahkan
+  kepemilikan; destructor memanggil `clear()`.
+- CRUD console: tampil, tambah, ubah, hapus, cari, jumlah node, peta pointer, muat ulang CSV,
+  kosongkan list, keluar. ID duplikat dan record non-VALID ditolak; ID tidak ditemukan diberi pesan.
+- Muat CSV bersifat atomik: baris gagal parse/di luar domain/dobel ID dilaporkan dengan nomor baris;
+  jika ada masalah, data lama tidak diubah dan tidak ada record parsial yang dimasukkan.
+
+**Perintah dan hasil aktual:**
+
+```
+$ g++ -std=c++17 -Wall -Wextra -pedantic src/candidate.cpp src/linked_list.cpp src/csv_loader.cpp src/main.cpp -o app
+$ g++ -std=c++17 -Wall -Wextra -pedantic src/candidate.cpp src/linked_list.cpp src/csv_loader.cpp tests/test_stage04.cpp -o stage04_tests
+$ ./stage04_tests
+Ringkasan: 75/75 PASS, 0 FAIL
+$ echo $?
+0
+```
+
+- Build bersih tanpa warning; uji mencakup validasi, list kosong/satu/banyak node, ID duplikat,
+  ID tidak ditemukan, hapus awal/tengah/akhir, move/clear, pemuatan 30 record, dan kegagalan atomik
+  (gagal parse, domain invalid, ID duplikat, file hilang).
+- AddressSanitizer + UndefinedBehaviorSanitizer: `75/75 PASS`, exit `0`, tanpa leak/double free/UB.
+- Smoke test `app`: muat 30 record, tambah `R900`, cari, hapus, kosongkan, muat ulang default
+  kembali 30 record, keluar dengan exit `0`.
+- Binary `app`, `stage04_tests`, `stage04_tests_asan` dihapus setelah uji.
+- Tidak ada `git push`; tahap 05 belum dikerjakan.
+
+## Tahap 05 — Sorting manual, searching manual, dan Call Stack (selesai)
+
+- File dibuat: `src/ranking.h`, `src/ranking.cpp`, `src/search.h`, `src/search.cpp`,
+  `tests/test_stage05.cpp`, `docs/algorithm_notes.md`, `docs/stage05_test_log.md`.
+- File diubah: `src/candidate.h` (menambah field skor `m1`, `m2`, `s` untuk tie-break),
+  `src/main.cpp` (opsi menu 10 ranking, 11 pencarian ID/nama; alur fungsi bertingkat nyata).
+- Selection Sort manual (`selectionSortRanking`, `src/ranking.cpp:22`) mengurutkan referensi
+  `Node*`; hanya record `VALID` yang masuk ranking. Tukar pointer = memindahkan record utuh;
+  master linked list tidak berubah. Tie-break: S menurun → M1 menurun → M2 menurun → `id_rute`
+  menaik (sesuai `docs/design.md` Bagian 7; refinement M2 dari desain proyek).
+- Linear Search manual (`linearSearchById`, `linearSearchByName`, `linearSearchByKeyword`)
+  untuk ID (case-insensitive) dan nama (substring case-insensitive). Tanpa STL sort/find.
+- Call Stack runtime nyata `main → printRanking → buildRanking → selectionSortRanking →
+  rankingPrecedes`, dibuktikan dengan backtrace gdb; tidak ada struktur `CallStack` buatan.
+- Batas tahap dijaga: skor `m1/m2/s` belum dihitung (tahap 06–07); test mengisi skor terkontrol
+  untuk membuktikan algoritma. Integrasi skor akhir ke menu penuh tetap tahap 08.
+
+**Perintah dan hasil aktual:**
+
+```
+$ g++ -std=c++17 -Wall -Wextra -pedantic src/candidate.cpp src/linked_list.cpp src/csv_loader.cpp src/ranking.cpp src/search.cpp src/main.cpp -o app
+$ g++ -std=c++17 -Wall -Wextra -pedantic src/candidate.cpp src/linked_list.cpp src/csv_loader.cpp src/ranking.cpp src/search.cpp tests/test_stage05.cpp -o stage05_tests
+$ ./stage05_tests
+Ringkasan: 36/36 PASS, 0 FAIL
+$ echo $?
+0
+$ g++ -std=c++17 -Wall -Wextra -pedantic -g -fsanitize=address,undefined src/candidate.cpp src/linked_list.cpp src/csv_loader.cpp src/ranking.cpp src/search.cpp tests/test_stage05.cpp -o stage05_tests_asan && ./stage05_tests_asan
+Ringkasan: 36/36 PASS, 0 FAIL
+```
+
+- Build tanpa warning; ASan+UBSan bersih (exit 0). Regresi Tahap 04 tetap `75/75 PASS`.
+- Smoke test `app`: muat 30 record, ranking (skor 0.00 karena M1/M2 tahap 06–07), cari
+  "cendana" ditemukan 1, cari "zzz" tidak ditemukan, keluar exit 0.
+- Bukti Call Stack: `gdb` backtrace `#0 rankingPrecedes ← #1 selectionSortRanking ←
+  #2 buildRanking ← #3 printRanking ← #4 main`.
+- Binary `app`, `stage05_tests`, `stage05_tests_asan`, `stage04_tests` dihapus setelah uji.
+- Tidak ada `git push`; tahap 06 belum dikerjakan.
+
+## Tahap 06 — Implementasi M1 (selesai)
+
+- File dibuat: `src/m1.h`, `src/m1.cpp`, `tests/test_stage06.cpp`, `docs/m1_method.md`.
+- File diubah: `src/candidate.h` (menambah `scoreJarak`, `scoreWaktu`, `scoreKemacetan`).
+- M1 memakai bobot tetap 35/40/25 dan `min`/`max` hanya dari record `VALID`.
+  `costScore` (COST min–maks) dan `ordinalCostScore` (level 0–4 → 100/75/50/25/0) terpisah
+  dan mudah diuji. `max==min` → skor 50 dan alasannya dicatat pada pesan hasil. Level kemacetan
+  tak dikenal ditolak dengan pesan eksplisit (bukan angka default).
+- Skor indikator dan M1 disimpan `double` tanpa pembulatan; `printM1Table` menampilkan 2 desimal.
+  Record `DATA_INCOMPLETE`/`INVALID` tidak dihitung dan tidak memengaruhi normalisasi.
+- Batas tahap dijaga: M2/S dan integrasi menu penuh belum dikerjakan (tahap 07–08).
+
+**Perintah dan hasil aktual:**
+
+```
+$ g++ -std=c++17 -Wall -Wextra -pedantic src/candidate.cpp src/linked_list.cpp src/csv_loader.cpp src/m1.cpp src/ranking.cpp src/search.cpp src/main.cpp -o app
+$ g++ -std=c++17 -Wall -Wextra -pedantic src/candidate.cpp src/linked_list.cpp src/csv_loader.cpp src/m1.cpp tests/test_stage06.cpp -o stage06_tests
+$ ./stage06_tests
+Ringkasan: 53/53 PASS, 0 FAIL
+$ echo $?
+0
+$ g++ -std=c++17 -Wall -Wextra -pedantic -g -fsanitize=address,undefined src/candidate.cpp src/linked_list.cpp src/csv_loader.cpp src/m1.cpp tests/test_stage06.cpp -o stage06_tests_asan && ./stage06_tests_asan
+Ringkasan: 53/53 PASS, 0 FAIL
+ASAN_EXIT:0
+$ g++ ... tests/test_stage05.cpp ... -> Ringkasan: 36/36 PASS, 0 FAIL
+$ g++ ... tests/test_stage04.cpp ... -> Ringkasan: 75/75 PASS, 0 FAIL
+```
+
+- Build bersih tanpa warning; uji mencakup bobot 100%, nilai minimum/maksimum/tengah, `max==min`,
+  rentang terbalik, batas ordinal 0–4 dan level tak dikenal, list kosong, record non-VALID,
+  dataset nyata 30 record, serta contoh hitung manual.
+- Contoh manual R001 (seed 42): jarak 10.4 km, waktu 46.0 menit, kemacetan 4; rentang jarak
+  4.9–78.6 dan waktu 20.5–113.2 →
+  `skor_jarak=92.5373134328`, `skor_waktu=72.4919093851`, `skor_kemacetan=0`,
+  `M1=0.35·92.5373+0.40·72.4919+0=61.3848` → tampil **61.38**.
+- Binary `app`, `stage04_tests`, `stage05_tests`, `stage06_tests`, `stage06_tests_asan`
+  dihapus setelah uji. Tidak ada `git push`; tahap 07 belum dikerjakan.
+
+## Tahap 07 — Implementasi M2 (selesai)
+
+- File dibuat: `src/m2.h`, `src/m2.cpp`, `tests/test_stage07.cpp`, `docs/m2_method.md`.
+- File diubah: `src/candidate.h` (menambah `okupansiPersen`, `scoreKapasitas`, `scoreOkupansi`,
+  `scoreFrekuensi`).
+- M2 memakai bobot tetap 50/30/20. `benefitScore` (BENEFIT min–maks) untuk kapasitas dan frekuensi,
+  `occupancyPercent` untuk `penumpang/kapasitas×100`, dan `occupancyScore` untuk target 70%
+  (`max(0, 100 − abs(okupansi−70)×100/70)`, dibatasi 0..100) dipisah dan mudah diuji.
+  `min`/`max` hanya dari record `VALID`; `max==min` → skor 50 dan alasannya dicatat.
+  Pembagian nol dicegah: `occupancyPercent` menolak `kapasitas <= 0`. Skor indikator dan M2 disimpan
+  `double` tanpa pembulatan; `printM2Table` menampilkan 2 desimal.
+- Batas tahap dijaga: skor akhir `S`, integrasi menu penuh, dan ranking berbasis M1+M2 belum
+  dikerjakan (tahap 08). `src/main.cpp` belum memuat `m2`.
+
+**Perintah dan hasil aktual:**
+
+```
+$ g++ -std=c++17 -Wall -Wextra -pedantic src/candidate.cpp src/linked_list.cpp src/csv_loader.cpp src/m2.cpp tests/test_stage07.cpp -o stage07_tests
+$ ./stage07_tests
+Ringkasan: 54/54 PASS, 0 FAIL
+$ echo $?
+0
+$ g++ -std=c++17 -Wall -Wextra -pedantic -g -fsanitize=address,undefined src/candidate.cpp src/linked_list.cpp src/csv_loader.cpp src/m2.cpp tests/test_stage07.cpp -o stage07_tests_asan && ./stage07_tests_asan
+Ringkasan: 54/54 PASS, 0 FAIL
+ASAN_EXIT:0
+$ g++ ... tests/test_stage04.cpp ... -> Ringkasan: 75/75 PASS, 0 FAIL
+$ g++ ... tests/test_stage05.cpp ... -> Ringkasan: 36/36 PASS, 0 FAIL
+$ g++ ... tests/test_stage06.cpp ... -> Ringkasan: 53/53 PASS, 0 FAIL
+```
+
+- Build bersih tanpa warning; uji mencakup bobot 100%, BENEFIT min/maks/tengah, `max==min`,
+  rentang terbalik, nilai non-finite, okupansi normal/0/kapasitas nol/negatif, target 70%,
+  clamp 0..100, list kosong, record non-VALID, pembagian nol, dataset nyata 30 record, dan
+  contoh hitung manual.
+- Contoh manual R001 (seed 42): kapasitas 58, penumpang 64, frekuensi 13; rentang kapasitas
+  15–87 dan frekuensi 1–21 →
+  `okupansi=110.3448275862`, `skor_kapasitas=59.7222222222`,
+  `skor_okupansi=42.3645320197`, `skor_frekuensi=60`,
+  `M2=0.50·59.7222+0.30·42.3645+0.20·60=54.5705` → tampil **54.57**.
+- Binary uji dijalankan dari `/tmp/opencode`; tidak ada artefak build di repository. Tidak ada
+  `git push`; tahap 08 belum dikerjakan.
+
+## Tahap 08 — Integrasi M1/M2, skor akhir, dan menu (selesai)
+
+- File dibuat: `src/scoring.h`, `src/scoring.cpp`, `tests/test_stage08.cpp`.
+- File diubah: `src/main.cpp` (menu terintegrasi: tampil, tambah, ubah, hapus, hitung skor, ranking,
+  cari, muat CSV, riwayat, simpan, jumlah node/peta pointer, keluar).
+- `scoring` mengagregasi `S = 0.50·M1 + 0.50·M2` setelah `computeM1` dan `computeM2` berhasil.
+  `computeAllScores` **menghitung ulang** M1/M2 lalu S setiap kali dipanggil, sehingga menu ranking
+  selalu menyegarkan skor sebelum Selection Sort manual. Record `DATA_INCOMPLETE`/`INVALID`
+  dipaksa `m1=m2=s=0`, tidak masuk ranking, dan alasannya ditampilkan lewat `printExcludedReasons`.
+- Tampilan menghitung skor: tabel komponen (skor jarak/waktu/kemacetan, M1, okupansi, skor
+  kapasitas/okupansi/frekuensi, M2, S) 2 desimal. Ranking detail menampilkan peringkat + komponen + S.
+- Input divalidasi: pilihan nonangka, pilihan di luar menu, kata kunci kosong, list kosong, dan EOF
+  diberi pesan tanpa crash/infinite loop. Menu `riwayat` dan `simpan` hanya menampilkan penanda
+  "tahap 09" agar tidak melampaui batas tahap; `muat` memakai loader CSV yang sudah ada.
+- Batas tahap dijaga: stack LIFO manual dan file handling penuh (simpan/undo) tetap tahap 09.
+
+**Perintah dan hasil aktual:**
+
+```
+$ g++ -std=c++17 -Wall -Wextra -pedantic src/candidate.cpp src/linked_list.cpp src/csv_loader.cpp src/m1.cpp src/m2.cpp src/ranking.cpp src/search.cpp src/scoring.cpp src/main.cpp -o app
+$ g++ -std=c++17 -Wall -Wextra -pedantic src/candidate.cpp src/linked_list.cpp src/csv_loader.cpp src/m1.cpp src/m2.cpp src/ranking.cpp src/scoring.cpp tests/test_stage08.cpp -o stage08_tests
+$ ./stage08_tests
+Ringkasan: 31/31 PASS, 0 FAIL
+$ echo $?
+0
+$ g++ ... -fsanitize=address,undefined ... tests/test_stage08.cpp ... && ./stage08_tests_asan
+Ringkasan: 31/31 PASS, 0 FAIL
+ASAN_EXIT:0
+$ g++ ... tests/test_stage04.cpp ... -> Ringkasan: 75/75 PASS, 0 FAIL
+$ g++ ... tests/test_stage05.cpp ... -> Ringkasan: 36/36 PASS, 0 FAIL
+$ g++ ... tests/test_stage06.cpp ... -> Ringkasan: 53/53 PASS, 0 FAIL
+$ g++ ... tests/test_stage07.cpp ... -> Ringkasan: 54/54 PASS, 0 FAIL
+```
+
+- End-to-end `app` (dataset 30 record, input menu skrip):
+  - Options 6 (ranking) dan 5 (hitung skor) berhasil; ranking memuncaki `R011` dengan S `82.36`.
+  - Option 7 cari "cendana" menemukan 1; kata kunci kosong ditolak dengan pesan informatif.
+  - Pilihan `abc` → "Pilihan tidak valid"; pilihan `999` → "Pilihan di luar menu".
+  - EOF tanpa input → "EOF terdeteksi, keluar." exit `0`.
+  - File dataset tidak ada → list kosong; hitung/ranking memberi "Tidak ada record VALID..." exit `0`.
+  - Tambah `R900` → ranking menyertakan R900 dengan skor; hapus `R900` → ranking tidak lagi memuatnya.
+- Contoh skor akhir R001 (seed 42): `M1=61.3848234555`, `M2=54.5704707170` →
+  `S=0.50·61.3848234555 + 0.50·54.5704707170 = 57.9776470862` → tampil **57.98**.
+- Binary `app`/test dijalankan dari `/tmp/opencode`; tidak ada artefak build di repository.
+  Tidak ada `git push`; tahap 09 belum dikerjakan.
+
+## Kendala & keputusan
+- Riwayat: 13 Desember 2026 — sempat FULL STOP karena Big Pickle "Free limit reached"; tidak subscribe dan tidak ganti model. Pada 14 Desember 2026 tahap 01 dikerjakan dengan Big Pickle.
+- `PUBLISH_BLOCKED`: belum ada persetujuan eksplisit untuk push/publikasi, dan belum ada permintaan push.
+- Tahap 08 selesai dan teruji; tahap 09 menunggu instruksi terpisah.
+
+## Larangan yang dipatuhi
+- Hanya Big Pickle/OpenCode; tanpa fallback; hanya layanan gratis.
+- Tanpa `std::sort`, `std::find`, `std::list`, `std::stack` sebagai pengganti implementasi manual.
+- Tanpa secret/kredensial di repository; dataset sintetis.
