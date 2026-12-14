@@ -17,7 +17,7 @@ Diperbarui: 14 Desember 2026. Kerjakan satu tahap per waktu sesuai `01`–`12`.
 | 09 | Stack dan file handling | **PASS** | `src/action_history.*`, `src/csv_loader.*`, `src/main.cpp`, `tests/test_stage09.cpp`, `docs/stage09_stack_filehandling.md`; 63/63 PASS + ASan/UBSan bersih; regresi 04–08 PASS; round-trip 30 record. |
 | 10 | Pengujian | **PASS** | `tests/test_stage10.cpp`, `docs/stage10_test_plan.md`; 158/158 PASS + ASan/UBSan bersih; regresi 04–09 PASS; defect D1 dan D2 diperbaiki. |
 | 11 | Validasi dan sensitivitas | **PASS** | `tools/validate_stage11.cpp`, `docs/validation_report.md`; 29/29 PASS + ASan/UBSan bersih; uji negatif exit 1. |
-| 12 | Dokumentasi, demo, audit | BELUM SELESAI | — |
+| 12 | Dokumentasi, demo, audit | **PERSIAPAN SELESAI / PUBLISH BLOCKED** | Artefak lokal siap: `web/`+`docs/` demo statis, `README.md`, `docs/laporan_teknis.md`, `docs/panduan_demo.md`, `TEST_PARITY.md`, `WEB_DEMO_URL.txt` (NOT VERIFIED). Build+smoke+regresi+parity PASS. Belum ada persetujuan push/publikasi. |
 
 ## Tahap 01 — Analisis kebutuhan dan spesifikasi (selesai)
 
@@ -442,3 +442,41 @@ Ringkasan validasi: 29/29 PASS, 0 FAIL
 - Hanya Big Pickle/OpenCode; tanpa fallback; hanya layanan gratis.
 - Tanpa `std::sort`, `std::find`, `std::list`, `std::stack` sebagai pengganti implementasi manual.
 - Tanpa secret/kredensial di repository; dataset sintetis.
+
+Tahap 12: BELUM SELESAI. FULL STOP karena Big Pickle "Free usage exceeded".
+Folder web/ sudah mulai dibuat, belum diuji dan belum dipublikasikan.
+Tidak subscribe, tidak ganti model.
+## Tahap 12 — Dokumentasi, demo, audit (persiapan lokal)
+
+- File dibuat/diubah: `web/index.html`, `web/style.css`, `web/app.js`, `docs/index.html`, `docs/style.css`, `docs/app.js` (salinan Pages), `README.md`, `docs/laporan_teknis.md`, `docs/panduan_demo.md`, `TEST_PARITY.md`, `WEB_DEMO_URL.txt`, `PROGRESS.md`.
+- Demo web statis menyediakan: 30 data sintetis bawaan, validasi DATA_INCOMPLETE/INVALID, hitung M1/M2/S, ranking, pencarian ID/nama, riwayat aksi stack LIFO (undo), muat/unduh CSV. Batas dicantumkan: bukan eksekusi binary C++17.
+
+**Perintah & hasil aktual (14 Desember 2026):**
+
+```bash
+$ g++ --version | head -1
+g++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0
+$ node --version
+v24.22.2
+$ g++ -std=c++17 -Wall -Wextra -pedantic src/candidate.cpp src/linked_list.cpp src/csv_loader.cpp src/action_history.cpp src/m1.cpp src/m2.cpp src/ranking.cpp src/search.cpp src/scoring.cpp src/main.cpp -o /tmp/opencode/k07s12/k07_app
+BUILD_APP_EXIT:0
+$ printf '6\n0\n' | /tmp/opencode/k07s12/k07_app > /tmp/opencode/k07s12/app_ranking.txt
+# top-1: R011 Koridor Sawo S=82.36; 30 record VALID; tidak ada DATA_INCOMPLETE/INVALID
+$ g++ -std=c++17 -Wall -Wextra -pedantic src/candidate.cpp src/linked_list.cpp src/csv_loader.cpp src/action_history.cpp src/m1.cpp src/m2.cpp src/ranking.cpp src/search.cpp src/scoring.cpp tests/test_stage10.cpp -o /tmp/opencode/k07s12/stage10_tests
+$ /tmp/opencode/k07s12/stage10_tests data/dataset_synthetic.csv | tail -n 2
+Ringkasan: 158/158 PASS, 0 FAIL
+$ node --check web/app.js
+NODE_CHECK_EXIT:0
+# Parity harness C++ vs web/app.js (5+ vektor, toleransi 1e-9): PARITY_OK
+# Vektor: load 30, skor R001/R005/R010/R011/R023, ranking top-1 R011, tie R005<R023, search cendana=1/zzz=0, INVALID/DATA_INCOMPLETE.
+```
+
+- Audit secret/data pribadi (pola token/password/secret/api key/private key): hanya istilah kebijakan pada dokumen/instruksi; tidak ada kredensial nyata. Dataset sintetis.
+- `WEB_DEMO_URL.txt`: NOT VERIFIED (belum deploy/tes tanpa login).
+- Git status: ada perubahan lokal belum di-commit/push (menunggu persetujuan).
+- **PUBLISH_BLOCKED / AUTH menunggu keputusan**: belum ada persetujuan eksplisit untuk publikasi public + GitHub Pages, dan belum ada perintah push. Tidak ada `git push`, tidak mengubah visibility, tidak mengaktifkan Pages.
+
+**Belum dijalankan / butuh tindakan pengguna:**
+- Persetujuan eksplisit publikasi: "Saya menyetujui repository kelompok ini dipublikasikan secara public dan demo diterbitkan melalui GitHub Pages. Saya sudah memeriksa bahwa tidak ada data pribadi, token, password, API key, atau secret."
+- Setelah persetujuan: commit/push, aktifkan GitHub Pages (folder `docs/` pada branch `main`), verifikasi URL tanpa login, lalu isi `WEB_DEMO_URL.txt`.
+- Uji browser visual manual: NOT RUN.

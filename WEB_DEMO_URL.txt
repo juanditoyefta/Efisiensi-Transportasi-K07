@@ -1,0 +1,3 @@
+NOT VERIFIED
+Alasan: demo web statis belum dipublikasikan ke GitHub Pages karena belum ada persetujuan eksplisit untuk publikasi/push.
+URL akan diisi hanya setelah deploy berhasil dan diuji tanpa login.

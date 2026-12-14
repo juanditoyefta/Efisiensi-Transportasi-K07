@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Demo web statis K07 Efisiensi Transportasi Publik: validasi, skor M1/M2/S, ranking, dan pencarian.">
+  <title>K07 — Efisiensi Transportasi Publik</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="hero">
+    <div class="wrap hero-grid">
+      <div>
+        <p class="eyebrow">UAS Praktik Algoritma dan Pemrograman · Kelompok K07</p>
+        <h1>Efisiensi Transportasi Publik</h1>
+        <p class="lede">Demo web statis untuk memeriksa validasi data, skor M1-Rute, M2-Kapasitas, skor akhir S, ranking, dan pencarian rute sintetis.</p>
+        <div class="hero-actions">
+          <a class="button primary" href="#perhitungan">Lihat skor &amp; ranking</a>
+          <a class="button" href="#validasi">Uji validasi input</a>
+        </div>
+      </div>
+      <div class="hero-card">
+        <span class="pill">30 record sintetis · seed 42</span>
+        <p><strong>C++17 adalah implementasi utama.</strong> Halaman ini adalah demo HTML/CSS/JavaScript; GitHub Pages tidak menjalankan binary C++17.</p>
+        <p class="small">Target okupansi 70% adalah asumsi simulasi, bukan standar resmi.</p>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="summary" aria-label="Ringkasan dataset">
+      <article class="metric"><span>Total record</span><strong id="statTotal">0</strong></article>
+      <article class="metric"><span>VALID</span><strong id="statValid">0</strong></article>
+      <article class="metric"><span>DATA_INCOMPLETE</span><strong id="statIncomplete">0</strong></article>
+      <article class="metric"><span>INVALID</span><strong id="statInvalid">0</strong></article>
+      <article class="metric"><span>Peringkat 1</span><strong id="statTop">—</strong></article>
+      <article class="metric"><span>Rata-rata S</span><strong id="statAverage">—</strong></article>
+    </section>
+
+    <section class="panel" id="data">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Dataset</p>
+          <h2>Data rute</h2>
+          <p class="muted">Tabel menampilkan 30 record sintetis bawaan. ID dan nama rute seluruhnya fiktif.</p>
+        </div>
+        <div class="toolbar">
+          <label class="file-label" for="csvFile">Muat CSV</label>
+          <input id="csvFile" class="file-input" type="file" accept=".csv,text/csv">
+          <button class="button small" id="exportButton" type="button">Unduh CSV</button>
+          <button class="button small" id="resetButton" type="button">Muat 30 data default</button>
+        </div>
+      </div>
+      <div id="loadReport" class="notice hidden" role="status"></div>
+      <div class="table-tools">
+        <label for="dataFilter">Saring tabel</label>
+        <input id="dataFilter" type="search" placeholder="Cari ID, nama, atau status">
+        <span id="dataCount" class="muted"></span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th><th>Nama rute</th><th>Jarak km</th><th>Waktu menit</th><th>Macet</th>
+              <th>Kapasitas</th><th>Penumpang</th><th>Frekuensi</th><th>Status</th><th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="dataBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel" id="validasi">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Input dan validasi</p>
+          <h2>Tambah, ubah, atau uji record</h2>
+          <p class="muted">Aturan status mengikuti C++: field kosong/tidak dapat diparse = DATA_INCOMPLETE; nilai di luar domain = INVALID; hanya VALID yang dihitung dan diranking.</p>
+        </div>
+        <div class="preset-actions">
+          <button class="button small" type="button" data-preset="invalid">Contoh INVALID</button>
+          <button class="button small" type="button" data-preset="incomplete">Contoh DATA_INCOMPLETE</button>
+        </div>
+      </div>
+      <form id="recordForm" class="form-grid" autocomplete="off">
+        <label>ID rute<input name="id_rute" required placeholder="R031"></label>
+        <label>Nama rute<input name="nama_rute" required placeholder="Koridor Fiktif"></label>
+        <label>Jarak km<input name="jarak_km" required inputmode="decimal" placeholder="10.5"></label>
+        <label>Waktu menit<input name="waktu_tempuh_menit" required inputmode="decimal" placeholder="35.0"></label>
+        <label>Tingkat kemacetan (0–4)<input name="tingkat_kemacetan" required inputmode="numeric" placeholder="2"></label>
+        <label>Kapasitas<input name="kapasitas_penumpang" required inputmode="numeric" placeholder="40"></label>
+        <label>Penumpang aktual<input name="penumpang_aktual" required inputmode="numeric" placeholder="28"></label>
+        <label>Frekuensi per hari<input name="frekuensi_per_hari" required inputmode="numeric" placeholder="10"></label>
+        <div class="form-actions">
+          <button class="button primary" type="submit" id="submitButton">Tambah rute</button>
+          <button class="button" type="button" id="validateButton">Validasi saja</button>
+          <button class="button hidden" type="button" id="cancelEditButton">Batal ubah</button>
+        </div>
+      </form>
+      <div id="formFeedback" class="notice hidden" role="status"></div>
+    </section>
+
+    <section class="panel" id="perhitungan">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">M1 / M2 / S</p>
+          <h2>Skor dan ranking</h2>
+          <p class="muted">Normalisasi min–maks hanya dari record VALID pada dataset yang sama. Skor internal tidak dibulatkan sebelum agregasi; tampilan 2 desimal.</p>
+        </div>
+        <button class="button small" id="refreshButton" type="button">Hitung ulang</button>
+      </div>
+      <div id="scoreMeta" class="notice" role="status"></div>
+      <div class="legend">
+        <span>M1 = 0.35 jarak + 0.40 waktu + 0.25 kemacetan</span>
+        <span>M2 = 0.50 kapasitas + 0.30 okupansi + 0.20 frekuensi</span>
+        <span>S = 0.50 M1 + 0.50 M2</span>
+      </div>
+      <div class="table-wrap tall">
+        <table>
+          <thead>
+            <tr>
+              <th>Peringkat</th><th>ID</th><th>Nama</th><th>Skor Jarak</th><th>Skor Waktu</th><th>Skor Macet</th><th>M1</th>
+              <th>Okupansi %</th><th>Skor Kapasitas</th><th>Skor Okupansi</th><th>Skor Frekuensi</th><th>M2</th><th>S</th>
+            </tr>
+          </thead>
+          <tbody id="rankingBody"></tbody>
+        </table>
+      </div>
+      <div id="excludedBox" class="excluded"></div>
+    </section>
+
+    <section class="panel" id="pencarian">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Linear Search manual</p>
+          <h2>Pencarian rute</h2>
+          <p class="muted">Pencarian memeriksa ID (sama tanpa membedakan kapitalisasi) atau nama (substring tanpa membedakan kapitalisasi).</p>
+        </div>
+      </div>
+      <form id="searchForm" class="search-row">
+        <label for="searchInput">Kata kunci ID/nama</label>
+        <input id="searchInput" type="search" placeholder="Contoh: cendana atau R011">
+        <button class="button primary" type="submit">Cari</button>
+      </form>
+      <div id="searchMessage" class="notice hidden" role="status"></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>ID</th><th>Nama</th><th>Jarak</th><th>Waktu</th><th>Macet</th><th>Status</th></tr>
+          </thead>
+          <tbody id="searchBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel" id="riwayat">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Stack LIFO manual</p>
+          <h2>Riwayat aksi</h2>
+          <p class="muted">Aksi tambah, ubah, hapus, dan muat data disimpan pada stack. Undo mengambil aksi terbaru terlebih dahulu.</p>
+        </div>
+        <button class="button small" id="undoButton" type="button">Undo aksi terakhir</button>
+      </div>
+      <div id="historyBox" class="history"></div>
+    </section>
+
+    <section class="panel note-panel">
+      <h2>Batas demo</h2>
+      <ul>
+        <li>Demo statis ini bukan eksekusi binary C++17 dan bukan backend C++.</li>
+        <li>Dataset bawaan tepat 30 record sintetis, seluruhnya fiktif, dengan <code>data_origin=SYNTHETIC</code> dan <code>seed=42</code>.</li>
+        <li>Ranking hanya memuat record VALID. Record DATA_INCOMPLETE/INVALID tetap ditolak atau dilaporkan, tidak diberi skor 0 sebagai data sah.</li>
+        <li>Kategori efisiensi tidak dibuat karena belum ditetapkan dalam spesifikasi K07.</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap">
+      <p>K07 — Efisiensi Transportasi Publik · Demo parity untuk UAS. Implementasi utama: C++17 di repository.</p>
+      <p class="small">Lihat <code>WEB_DEMO_URL.txt</code> untuk status/URL demo GitHub Pages.</p>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
