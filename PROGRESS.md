@@ -16,7 +16,7 @@ Diperbarui: 14 Desember 2026. Kerjakan satu tahap per waktu sesuai `01`–`12`.
 | 08 | Integrasi menu dan ranking | **PASS** | `src/scoring.*`, `src/main.cpp`, `tests/test_stage08.cpp`; 31/31 PASS + ASan bersih; regresi 04 75/75, 05 36/36, 06 53/53, 07 54/54; menu end-to-end 30 record. |
 | 09 | Stack dan file handling | **PASS** | `src/action_history.*`, `src/csv_loader.*`, `src/main.cpp`, `tests/test_stage09.cpp`, `docs/stage09_stack_filehandling.md`; 63/63 PASS + ASan/UBSan bersih; regresi 04–08 PASS; round-trip 30 record. |
 | 10 | Pengujian | **PASS** | `tests/test_stage10.cpp`, `docs/stage10_test_plan.md`; 158/158 PASS + ASan/UBSan bersih; regresi 04–09 PASS; defect D1 dan D2 diperbaiki. |
-| 11 | Validasi dan sensitivitas | BELUM SELESAI | — |
+| 11 | Validasi dan sensitivitas | **PASS** | `tools/validate_stage11.cpp`, `docs/validation_report.md`; 29/29 PASS + ASan/UBSan bersih; uji negatif exit 1. |
 | 12 | Dokumentasi, demo, audit | BELUM SELESAI | — |
 
 ## Tahap 01 — Analisis kebutuhan dan spesifikasi (selesai)
@@ -385,10 +385,58 @@ $ ... tests/test_stage09.cpp ... -> Ringkasan: 63/63 PASS, 0 FAIL
 - Binary/test berada di `/tmp/opencode/k07s10`; tidak ada artefak build di repository.
   Tidak ada `git push`; tahap 11 belum dikerjakan.
 
+## Tahap 11 — Validasi dan sensitivitas (selesai)
+
+- File dibuat: `tools/validate_stage11.cpp`, `docs/validation_report.md`.
+- File diubah: `PROGRESS.md` (hanya status/dokumentasi; tidak ada perubahan bobot/formula).
+- Validator C++17 memakai modul produksi yang sudah ada (`csv_loader`, `m1`, `m2`,
+  `scoring`, `ranking`, `candidate`, `linked_list`). Pemeriksaan: header, tepat 30 record,
+  ID unik (case-insensitive), tipe/field wajib, domain, status, konsistensi turunan
+  (okupansi, skor indikator, M1/M2/S), normalisasi hanya VALID, `max==min`, rentang terbalik,
+  pembagian nol, outlier IQR, dan sanity unit kecepatan.
+- Statistik deskriptif (min/max/mean/median/Q1/Q3) untuk semua field dan M1/M2/S; frekuensi
+  kategori kemacetan dan okupansi. Korelasi Pearson dihitung manual dan ditandai sebagai
+  karakteristik data sintetis, bukan bukti empiris/kausal.
+- Sensitivitas bobot dijalankan **terpisah** sebagai skenario what-if (7 skenario ditambah
+  baseline); konstanta bobot baseline di `src/` tidak diubah. Peringkat 1 R011 stabil,
+  Spearman ≥ 0.9079, pergeseran maksimum 11 peringkat pada skenario M1 kemacetan dominan.
+- Sorting/median/peringkat pada validator diimplementasikan manual (tanpa `std::sort`/`std::find`).
+
+**Perintah dan hasil aktual:**
+
+```
+$ g++ -std=c++17 -Wall -Wextra -pedantic tools/validate_stage11.cpp src/candidate.cpp src/linked_list.cpp src/csv_loader.cpp src/m1.cpp src/m2.cpp src/ranking.cpp src/scoring.cpp -o /tmp/opencode/k07s11/validate11
+BUILD_EXIT:0
+$ /tmp/opencode/k07s11/validate11 data/dataset_synthetic.csv
+Ringkasan validasi: 29/29 PASS, 0 FAIL
+RUN_EXIT:0
+$ ... -fsanitize=address,undefined ... && ASAN_OPTIONS=detect_leaks=1 UBSAN_OPTIONS=halt_on_error=1 /tmp/opencode/k07s11/validate11_asan data/dataset_synthetic.csv
+ASAN_EXIT:0
+Ringkasan validasi: 29/29 PASS, 0 FAIL
+```
+
+- Dataset: 30 record, 30 ID unik, semua VALID, SYNTHETIC/seed 42, 10 over-capacity tetap VALID.
+- Statistik utama: `jarak` 4.9–78.6 km, `waktu` 20.5–113.2 menit, `kapasitas` 15–87,
+  `frekuensi` 1–21; okupansi 36.36–126.67%. Skor S min/max/mean/median =
+  46.725369 / 82.356669 / 62.031445 / 59.992084; top-1 R011 (82.36).
+- Korelasi sintetis: jarak~waktu r=0.831266, jarak~frekuensi r=-0.741981,
+  kemacetan~waktu r=-0.385145.
+- Outlier IQR: jarak R004/R010/R016/R022/R028, waktu R010, frekuensi R004/R022;
+  kecepatan implisit 9.97–52.55 km/jam (tanpa indikasi salah unit).
+- Sensitivitas: semua skenario top-1 R011, Spearman 0.907898–1.000000.
+- Tindak lanjut korelasi negatif kemacetan~waktu (r=-0.385145): `kemacetan~jarak`
+  r=-0.597275 dan `kemacetan~kecepatan_implisit` r=-0.707513; efek komposisi karena
+  rute macet cenderung pendek dan jarak mendominasi waktu. Penjelasan aktual ditambahkan
+  di `docs/validation_report.md` Bagian 6.1. Dataset/bobot/formula tidak diubah.
+- Uji negatif: dataset 29 record → exit 1 (2 FAIL); jarak -10.4 → exit 1 (6 FAIL).
+- Binary/log berada di `/tmp/opencode/k07s11`; tidak ada artefak build di repository.
+  Tidak ada `git push`; tahap 12 belum dikerjakan.
+
 ## Kendala & keputusan
 - Riwayat: 13 Desember 2026 — sempat FULL STOP karena Big Pickle "Free limit reached"; tidak subscribe dan tidak ganti model. Pada 14 Desember 2026 tahap 01 dikerjakan dengan Big Pickle.
 - `PUBLISH_BLOCKED`: belum ada persetujuan eksplisit untuk push/publikasi, dan belum ada permintaan push.
-- Tahap 10 selesai dan teruji; tahap 11 menunggu instruksi terpisah (belum dikerjakan).
+- Tahap 11 selesai dan teruji (validator 29/29 PASS + ASan/UBSan bersih; uji negatif exit 1);
+  tahap 12 menunggu instruksi terpisah (belum dikerjakan).
 
 ## Larangan yang dipatuhi
 - Hanya Big Pickle/OpenCode; tanpa fallback; hanya layanan gratis.
