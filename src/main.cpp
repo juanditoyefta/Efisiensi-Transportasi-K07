@@ -65,7 +65,7 @@ void printExcluded(const k07::LinkedList& list) {
 }
 
 void printMenu() {
-    std::cout << "\nMenu (tahap 09)\n"
+    std::cout << "\nMenu K07 - Efisiensi Transportasi Publik\n"
               << "1. Tampilkan data\n"
               << "2. Tambah rute (akhir list)\n"
               << "3. Ubah rute berdasarkan ID\n"

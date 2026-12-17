@@ -40,4 +40,4 @@ Ringkasan: **6/6 vektor PASS (PARITY_OK)**.
 
 - Demo web statis tidak menjalankan binary C++17.
 - Parity numerik diverifikasi untuk vektor di atas dan dataset default; bukan bukti formal untuk semua input yang mungkin.
-- Uji interaksi browser visual manual: NOT RUN (belum ada bukti screenshot/aksi browser).
+- Uji interaksi browser visual: dilakukan manual oleh mahasiswa pada server lokal (python3 -m http.server -d web); tampilan data, ranking, pencarian, dan form validasi dapat dibuka. Bukti tangkapan layar ada pada laporan teknis (Lampiran D). Belum diuji pada URL GitHub Pages.
